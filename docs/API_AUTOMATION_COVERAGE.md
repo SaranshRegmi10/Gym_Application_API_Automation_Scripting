@@ -25,3 +25,12 @@ The default branch currently contains a `.env` file. Treat any credentials in a 
 ## Completion criteria
 
 Do not report 100% coverage until every one of the 217 worksheet IDs is represented by an automated test or explicitly classified as blocked/not automatable, with a traceability mapping to the source scenario and test-case ID. Live pass/fail results must be produced by running the suite against the user's running QA server; code review alone is not an execution result.
+
+
+## Additional workbook automation added
+
+- Subscription test module: subscription workflow cases are implemented against `/api/subscriptions` and the workbook payload shape.
+- Workout plans: `tests/test_trainer_plans.py` includes cases `TC_WorkoutPlan_01` through `TC_WorkoutPlan_31` for creation/validation, role access, listing/details, update/replacement, assignment, customization, and deletion.
+- Diet plans: the same module includes `TC_DietPlan_01` through `TC_DietPlan_13` for creation/validation, role access, listing, client lookup, and deletion.
+- Trainer/client login fixtures are provided in `tests/conftest.py`. Configure the corresponding role credentials and QA client/exercise IDs in the local `.env`; do not commit that file.
+- These modules are code additions only. They remain unverified until run against the user's backend; any API response differences must be reconciled with the implementation and workbook before marking a case passed.
