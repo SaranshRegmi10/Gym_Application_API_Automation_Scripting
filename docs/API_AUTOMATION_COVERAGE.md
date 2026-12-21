@@ -8,7 +8,7 @@ The supplied OpenAPI 3.0.3 specification describes 47 paths and 61 HTTP operatio
 
 ## Existing repository audit (before this branch's changes)
 
-Existing automated modules cover health, login/profile, admin trainer/client/dashboard/exercise, and subscription workflows. The source workbook additionally specifies coverage for change-password and profile updates; role authorization; trainer/client dashboards and read-only exercise access; workout plans and assignments; client progress; diet plans; meal review; role-specific notifications; workout and meal logging; measurements; and achievements. Those areas must be implemented and traced to their source test-case IDs before claiming full coverage.
+Existing automated modules cover health, login/profile, admin trainer/client/dashboard/exercise, and subscription workflows. The source workbook additionally specifies coverage for change-password and profile updates; role authorization; trainer/client dashboards and read-only exercise access; workout plans and assignments; client progress; diet plans; meal review; role-specific notifications; workout and meal logging; measurements; and achievements. Those areas must be implemented and traced to their source test-case IDs before claiming full coverage. A specific contract mismatch was found: the current `services/subscription_services.py` and `tests/test_subscription.py` target `/api/admin/subscriptions`, while the supplied OpenAPI specification defines `/api/subscriptions` and `/api/subscriptions/{subscriptionId}`. This existing test module must be reconciled with the specification and detailed workbook cases before it can be considered valid coverage.
 
 ## Execution prerequisites
 
