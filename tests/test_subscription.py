@@ -153,7 +153,15 @@ class TestSubscriptions:
         assert "expired" in listing.text().lower()
 
     def test_TC_Subscription_16_invalid_status_rejected(self, subscription_services, admin_token):
-        response = subscription_services.update_subscription(999999999, {"status": "paused"}, _auth(admin_token))
+        client_id, trainer_id = _ids()
+        start, end = _dates()
+        created = subscription_services.create_subscription(
+            {"client_id": client_id, "trainer_id": trainer_id, "start_date": start, "end_date": end},
+            _auth(admin_token),
+        )
+        assert created.status == 201, created.text()
+        sub_id = _subscription_id(created)
+        response = subscription_services.update_subscription(sub_id, {"status": "paused"}, _auth(admin_token))
         assert response.status == 400, response.text()
 
     def test_TC_Subscription_17_unknown_subscription_rejected(self, subscription_services, admin_token):
@@ -192,8 +200,18 @@ class TestSubscriptions:
         assert deleted.status in (200, 204), deleted.text()
 
     def test_TC_Subscription_22_delete_same_subscription_again(self, subscription_services, admin_token):
-        response = subscription_services.delete_subscription(999999999, _auth(admin_token))
-        assert response.status in (400, 404), response.text()
+        client_id, trainer_id = _ids()
+        start, end = _dates()
+        created = subscription_services.create_subscription(
+            {"client_id": client_id, "trainer_id": trainer_id, "start_date": start, "end_date": end},
+            _auth(admin_token),
+        )
+        assert created.status == 201, created.text()
+        sub_id = _subscription_id(created)
+        first_delete = subscription_services.delete_subscription(sub_id, _auth(admin_token))
+        assert first_delete.status in (200, 204), first_delete.text()
+        second_delete = subscription_services.delete_subscription(sub_id, _auth(admin_token))
+        assert second_delete.status in (400, 404), second_delete.text()
 
     def test_TC_Subscription_23_delete_past_dated_subscription(self, subscription_services, admin_token):
         client_id, trainer_id = _ids()
