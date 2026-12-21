@@ -2,35 +2,56 @@
 
 ## Source of truth
 
-The supplied `GA_74_GYM_API_TS_TC.xlsx` workbook contains 77 test scenarios and 217 individual test-case worksheets. Every individual worksheet ID was matched to exactly one scenario reference after expanding ranges such as `TC_WorkoutPlan_02 to TC_WorkoutPlan_08` (217/217 mapped; no orphan worksheets or unresolved IDs).
+The supplied `GA_74_GYM_API_TS_TC.xlsx` workbook contains **77 test scenarios** and **217 individual test-case worksheets**. The scenario sheet's displayed total of 231 is not the number of individual worksheets: expanding the scenario ranges yields 217 unique IDs, matching the 217 case sheets. The OpenAPI 3.0.3 specification describes 47 paths and 61 HTTP operations, with JWT bearer authentication and admin, trainer, and client roles.
 
-The supplied OpenAPI 3.0.3 specification describes 47 paths and 61 HTTP operations, uses `http://localhost:5000` as its server URL, and declares JWT bearer authentication with admin, trainer, and client role flows represented in the test plan.
+## Current branch status
 
-## Existing repository audit (before this branch's changes)
+The branch contains automation modules for health, login/profile flows, admin trainer/client/dashboard/exercise flows, subscriptions, and trainer workout/diet plans. The latest additions explicitly cover the subscription cases (01-23), workout-plan cases (01-31), and diet-plan cases (01-13), with related IDs grouped into stateful workflow tests where appropriate.
 
-Existing automated modules cover health, login/profile, admin trainer/client/dashboard/exercise, and subscription workflows. The source workbook additionally specifies coverage for change-password and profile updates; role authorization; trainer/client dashboards and read-only exercise access; workout plans and assignments; client progress; diet plans; meal review; role-specific notifications; workout and meal logging; measurements; and achievements. Those areas must be implemented and traced to their source test-case IDs before claiming full coverage. A specific contract mismatch was found: the current `services/subscription_services.py` and `tests/test_subscription.py` target `/api/admin/subscriptions`, while the supplied OpenAPI specification defines `/api/subscriptions` and `/api/subscriptions/{subscriptionId}`. This existing test module must be reconciled with the specification and detailed workbook cases before it can be considered valid coverage.
+**This is not yet 100% automation of all 217 workbook cases.** A source-code audit found remaining case areas that still need dedicated implementation and/or review, including trainer/client dashboards and exercise access, client progress, meal review, role-specific notifications, client workout/meal logging, measurements, and achievements. Some older admin/profile modules also group multiple IDs into one test and need a case-by-case assertion audit. Do not report full coverage or passing results until every ID has been reviewed and the suite has run against the QA server.
 
-## Work completed on this branch\n\n- Corrected `services/subscription_services.py` to use the OpenAPI-defined `/api/subscriptions` route (instead of the unsupported `/api/admin/subscriptions` route).\n- Reworked `tests/test_subscription.py` around the workbook contract: `client_id`, `trainer_id`, `start_date`, and `end_date`; validation, authorization, client upgrade/trainer assignment, update/expiry, and deletion checks are represented for `TC_Subscription_01` through `TC_Subscription_23`. Some related IDs share a workflow test where the workbook explicitly tests a state transition across requests.\n- Added `.env.example`; local subscription tests require `TEST_CLIENT_ID` and `TEST_TRAINER_ID` for disposable QA records.\n\nThese tests have been committed but have **not yet been executed against the user's local server**. A passing code review is not a passing test run.\n\n## Execution prerequisites
+## Important known QA finding: client creation
 
-1. Start the Gym API backend locally and verify `http://localhost:5000/api/health`.
-2. Install dependencies: `python -m pip install -r requirements-dev.txt`.
-3. Install Playwright's browser-independent HTTP runtime: `playwright install` is not normally required for `APIRequestContext`, but installing Playwright itself is required.
-4. Copy `.env.example` to `.env` locally (never commit it), then set `BASE_URL=http://localhost:5000`, valid QA admin `TEST_EMAIL` and `TEST_PASSWORD`, and existing disposable QA `TEST_CLIENT_ID` and `TEST_TRAINER_ID` values.
-5. Run `pytest` from the repository root. Existing tests create users/plans and therefore should run against a disposable QA database, not production.
+`tests/test_admin_client.py` includes a positive client-creation test expecting HTTP 200/201. If the API returns HTTP 500 with `FOREIGN KEY constraint failed`, that is a test failure and should be investigated as an application/database defect, provided the request uses valid required fields and foreign-key IDs. Do not weaken the assertion to accept 500. The current test deliberately expects successful creation, so it should expose this bug.
+
+## Environment setup
+
+1. Start the Gym API backend and confirm `http://localhost:5000/api/health` responds.
+2. From the repository root, install dependencies:
+   ```powershell
+   py -m pip install -r requirements-dev.txt
+   ```
+3. Copy `.env.example` to `.env` and replace the placeholders with your QA account credentials and numeric IDs. Use disposable QA records. Never commit `.env`.
+4. Run tests using the Python module form (works even when the standalone `pytest` command is not on PATH):
+   ```powershell
+   py -m pytest -v
+   ```
+   Focused commands:
+   ```powershell
+   py -m pytest tests/test_admin_client.py -v
+   py -m pytest tests/test_subscription.py -v
+   py -m pytest tests/test_trainer_plans.py -v
+   ```
+5. Save the complete terminal output. A test is not passed until it has executed against the user's local QA API and returned the expected result.
+
+## Required local environment variables for current role-based modules
+
+| Variable | Purpose |
+|---|---|
+| `BASE_URL` | API base URL; normally `http://localhost:5000` |
+| `TEST_EMAIL`, `TEST_PASSWORD` | Existing admin QA login |
+| `TEST_TRAINER_EMAIL`, `TEST_TRAINER_PASSWORD` | Existing trainer QA login |
+| `TEST_CLIENT_EMAIL`, `TEST_CLIENT_PASSWORD` | Existing client QA login |
+| `TEST_TRAINER_ID` | Existing trainer user ID for subscription workflows |
+| `TEST_CLIENT_ID` | Existing client user ID for subscription/workout/diet workflows |
+| `TEST_EXERCISE_ID`, `TEST_EXERCISE_2_ID` | Two existing exercise IDs for workout-plan workflows |
+
+The trainer/client account credentials and IDs must refer to records that exist in the same QA database used by the API. If client creation is currently broken, use an already-existing valid QA client ID for tests that need a client; do not invent an ID.
 
 ## Security and repository hygiene
 
-The default branch currently contains a `.env` file. Treat any credentials in a committed environment file as exposed: remove the file from version control, rotate any real credentials it contained, and keep local `.env` files ignored. Do not publish tokens, passwords, or database connection strings in test reports.
+Keep `.env` ignored and commit only the placeholder `.env.example`. Credentials committed in earlier Git history should be treated as exposed and rotated if they were real; deleting a file in a later commit does not erase its earlier history.
 
 ## Completion criteria
 
-Do not report 100% coverage until every one of the 217 worksheet IDs is represented by an automated test or explicitly classified as blocked/not automatable, with a traceability mapping to the source scenario and test-case ID. Live pass/fail results must be produced by running the suite against the user's running QA server; code review alone is not an execution result.
-
-
-## Additional workbook automation added
-
-- Subscription test module: subscription workflow cases are implemented against `/api/subscriptions` and the workbook payload shape.
-- Workout plans: `tests/test_trainer_plans.py` includes cases `TC_WorkoutPlan_01` through `TC_WorkoutPlan_31` for creation/validation, role access, listing/details, update/replacement, assignment, customization, and deletion.
-- Diet plans: the same module includes `TC_DietPlan_01` through `TC_DietPlan_13` for creation/validation, role access, listing, client lookup, and deletion.
-- Trainer/client login fixtures are provided in `tests/conftest.py`. Configure the corresponding role credentials and QA client/exercise IDs in the local `.env`; do not commit that file.
-- These modules are code additions only. They remain unverified until run against the user's backend; any API response differences must be reconciled with the implementation and workbook before marking a case passed.
+Before claiming complete coverage: map all 217 worksheet IDs to test functions and assertions; review every expected result against the OpenAPI contract and workbook; classify any blocked/non-automatable case explicitly; run the full suite against the QA server; and publish the actual pass/fail/skip report. Code being present is not proof that a test passed.
