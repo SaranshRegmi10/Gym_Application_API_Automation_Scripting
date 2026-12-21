@@ -19,9 +19,10 @@ def _cells(sheet, col, start, stop):
 
 def _load_cases():
     if not WORKBOOK_PATH.exists():
-        raise pytest.UsageError(
+        pytest.skip(
             f"Workbook not found: {WORKBOOK_PATH}. Copy GA_74_GYM_API_TS_TC.xlsx to the repository root "
-            "or set TEST_CASE_WORKBOOK in .env."
+            "or set TEST_CASE_WORKBOOK in .env.",
+            allow_module_level=True,
         )
     book = openpyxl.load_workbook(WORKBOOK_PATH, data_only=True, read_only=True)
     cases = []
@@ -91,6 +92,8 @@ def _aliases():
         "baseUrl":os.getenv("BASE_URL","http://localhost:5000").rstrip("/"),
         "trainerEmail":os.getenv("TEST_TRAINER_EMAIL",""),
         "clientEmail":os.getenv("TEST_CLIENT_EMAIL",""),
+        "exerciseName":os.getenv("TEST_EXERCISE_NAME","QA Automation Exercise"),
+        "planName":os.getenv("TEST_PLAN_NAME","QA Automation Workout Plan"),
         "trainerTempPassword":os.getenv("TEST_TRAINER_PASSWORD",""),
         "clientTempPassword":os.getenv("TEST_CLIENT_PASSWORD",""),
         "subStart":today.isoformat(), "subEnd":(today+timedelta(days=30)).isoformat(),
@@ -173,7 +176,10 @@ def _send(client, method, path, body, headers):
 def test_every_workbook_test_case(case, api_client):
     aliases = _aliases()
     if case["id"] == "TC_Login_01":
-        body = {"email":os.getenv("TEST_EMAIL",""), "password":os.getenv("TEST_PASSWORD","")}
+        email, password = os.getenv("TEST_EMAIL",""), os.getenv("TEST_PASSWORD","")
+        if not email or not password or email.startswith("replace_") or password.startswith("replace_"):
+            pytest.skip("Configure TEST_EMAIL and TEST_PASSWORD in .env for the valid admin login case.")
+        body = {"email":email, "password":password}
     elif case["body_text"]:
         raw = case["body_text"]
         # Sample credentials in the workbook are replaced by local QA credentials only for valid admin login.
