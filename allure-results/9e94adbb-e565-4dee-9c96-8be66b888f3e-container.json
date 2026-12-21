@@ -1,0 +1,1 @@
+{"uuid": "4f95d9e3-0138-4051-8d4d-8fa0bb915774", "children": ["d0adee21-05bd-4108-b08c-98b77d4dfe39"], "befores": [{"name": "admin_trainer_services", "status": "passed", "start": 1797756349316, "stop": 1797756349316}], "afters": [{"name": "admin_trainer_services::<lambda>", "start": 1797756349560}], "start": 1797756349316, "stop": 1797756349560}
