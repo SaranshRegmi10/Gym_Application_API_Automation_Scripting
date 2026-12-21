@@ -67,7 +67,8 @@ def _env_id(alias):
         "trNotifId":"TEST_TRAINER_NOTIFICATION_ID", "clNotifId":"TEST_CLIENT_NOTIFICATION_ID",
         "adNotifId":"TEST_ADMIN_NOTIFICATION_ID",
     }
-    return os.getenv(names[alias]) if alias in names else None
+    value = os.getenv(names[alias]) if alias in names else None
+    return None if not value or value.startswith("replace_") else value
 
 def _login(api_client, role):
     if role in TOKEN_CACHE:
@@ -108,7 +109,7 @@ def _aliases():
 def _replace(text, aliases, case_id):
     def sub(match):
         key = match.group(1)
-        if key not in aliases or aliases[key] in (None,""):
+        if key not in aliases or aliases[key] in (None,"") or (isinstance(aliases[key], str) and aliases[key].startswith("replace_")):
             pytest.skip(f"{case_id} requires placeholder {{{{{key}}}}}; set its TEST_* value in .env.")
         return str(aliases[key])
     return re.sub(r"\{\{([^}]+)\}\}", sub, text)
