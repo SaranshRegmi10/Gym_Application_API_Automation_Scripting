@@ -102,3 +102,9 @@ def client_token(api_client: APIClient) -> str:
     response = AuthService(api_client).login({"email": email, "password": password})
     assert response.status == 200, f"Client login failed: {response.status} {response.text()}"
     return response.json()["token"]
+
+
+@pytest.fixture(scope="session")
+def trainer_plan_services(api_client: APIClient):
+    from services.trainer_plan_services import TrainerPlanServices
+    return TrainerPlanServices(api_client)
