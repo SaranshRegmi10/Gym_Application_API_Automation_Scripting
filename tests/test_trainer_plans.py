@@ -55,7 +55,7 @@ def _create_assignment(svc, token):
 
 def _find_assignment_id(value):
     if isinstance(value, dict):
-        for key in ("assignment_id", "workout_assignment_id", "id"):
+        for key in ("assignment_id", "workout_assignment_id"):
             candidate = value.get(key)
             if isinstance(candidate, int):
                 return candidate
@@ -116,11 +116,13 @@ class TestWorkoutPlans:
         assert response.status == 400, f"{tc_id}: {response.status} {response.text()}"
 
     def test_TC_WorkoutPlan_07_create_without_token(self, trainer_plan_services):
-        response = trainer_plan_services.create_workout_plan(_plan_payload())
+        payload = {"plan_name": "Unauthorized plan", "exercises": []}
+        response = trainer_plan_services.create_workout_plan(payload)
         assert response.status == 401, response.text()
 
     def test_TC_WorkoutPlan_08_client_token_for_trainer_endpoint(self, trainer_plan_services, client_token):
-        response = trainer_plan_services.create_workout_plan(_plan_payload(), _headers(client_token))
+        payload = {"plan_name": "Wrong role plan", "exercises": []}
+        response = trainer_plan_services.create_workout_plan(payload, _headers(client_token))
         assert response.status in (401, 403), response.text()
 
     def test_TC_WorkoutPlan_09_trainer_lists_own_plans(self, trainer_plan_services, trainer_token):
@@ -184,12 +186,13 @@ class TestWorkoutPlans:
         response = trainer_plan_services.assign_workout({"plan_id": 1, "client_ids": [1]})
         assert response.status == 401, response.text()
 
-    def test_TC_WorkoutPlan_23_trainer_views_assigned_workout(self, trainer_plan_services, trainer_token):
-        plan_id, client_id = _create_assignment(trainer_plan_services, trainer_token)
-        # The assignment endpoint's success response may include the assignment identifier.
-        listing = trainer_plan_services.client.get("/api/client/workouts")
-        assert listing.status in (401, 403), listing.text()
-        assert plan_id > 0 and client_id > 0
+    def test_TC_WorkoutPlan_23_trainer_views_assigned_workout(self, trainer_plan_services, trainer_token, client_token, api_client):
+        _create_assignment(trainer_plan_services, trainer_token)
+        assignment_id = _client_assignment_id(api_client, client_token)
+        response = trainer_plan_services.get_client_workout(
+            _required_id("TEST_CLIENT_ID"), assignment_id, _headers(trainer_token)
+        )
+        assert response.status == 200, response.text()
 
     def test_TC_WorkoutPlan_24_unknown_assignment(self, trainer_plan_services, trainer_token):
         client_id = _required_id("TEST_CLIENT_ID")
