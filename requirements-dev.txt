@@ -1,0 +1,7 @@
+playwright>=1.40
+pytest>=8.0
+pytest-playwright>=0.4
+python-dotenv>=1.0
+allure-pytest>=2.13
+PyYAML>=6.0
+openpyxl>=3.1
