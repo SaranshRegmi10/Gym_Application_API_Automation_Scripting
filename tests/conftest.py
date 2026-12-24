@@ -81,3 +81,30 @@ def admin_exercise_services(api_client: APIClient) -> AdminExerciseServices:
 @pytest.fixture(scope="session")
 def subscription_services(api_client: APIClient) -> SubscriptionServices:
     return SubscriptionServices(api_client)
+
+@pytest.fixture(scope="session")
+def trainer_token(api_client: APIClient) -> str:
+    """Authenticate the configured QA trainer account."""
+    email, password = os.getenv("TEST_TRAINER_EMAIL"), os.getenv("TEST_TRAINER_PASSWORD")
+    if not email or not password:
+        pytest.skip("Set TEST_TRAINER_EMAIL and TEST_TRAINER_PASSWORD in .env.")
+    response = AuthService(api_client).login({"email": email, "password": password})
+    assert response.status == 200, f"Trainer login failed: {response.status} {response.text()}"
+    return response.json()["token"]
+
+
+@pytest.fixture(scope="session")
+def client_token(api_client: APIClient) -> str:
+    """Authenticate the configured QA client account."""
+    email, password = os.getenv("TEST_CLIENT_EMAIL"), os.getenv("TEST_CLIENT_PASSWORD")
+    if not email or not password:
+        pytest.skip("Set TEST_CLIENT_EMAIL and TEST_CLIENT_PASSWORD in .env.")
+    response = AuthService(api_client).login({"email": email, "password": password})
+    assert response.status == 200, f"Client login failed: {response.status} {response.text()}"
+    return response.json()["token"]
+
+
+@pytest.fixture(scope="session")
+def trainer_plan_services(api_client: APIClient):
+    from services.trainer_plan_services import TrainerPlanServices
+    return TrainerPlanServices(api_client)

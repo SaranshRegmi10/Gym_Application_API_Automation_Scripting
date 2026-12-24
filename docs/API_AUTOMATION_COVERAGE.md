@@ -1,27 +1,46 @@
-# Gym API automation coverage audit
+# Gym API automation coverage
 
-## Source of truth
+## Full workbook runner
 
-The supplied `GA_74_GYM_API_TS_TC.xlsx` workbook contains 77 test scenarios and 217 individual test-case worksheets. Every individual worksheet ID was matched to exactly one scenario reference after expanding ranges such as `TC_WorkoutPlan_02 to TC_WorkoutPlan_08` (217/217 mapped; no orphan worksheets or unresolved IDs).
+`tests/test_workbook_all_cases.py` creates one pytest item for each individual test-case worksheet in `GA_74_GYM_API_TS_TC.xlsx` (217 case sheets). It reads the workbook's Method, URL, request headers/body, and expected HTTP status, and reports each test using its original test-case ID.
 
-The supplied OpenAPI 3.0.3 specification describes 47 paths and 61 HTTP operations, uses `http://localhost:5000` as its server URL, and declares JWT bearer authentication with admin, trainer, and client role flows represented in the test plan.
+### One-time setup
 
-## Existing repository audit (before this branch's changes)
+1. Copy `GA_74_GYM_API_TS_TC.xlsx` into the repository root (next to `.env.example`). Alternatively, set `TEST_CASE_WORKBOOK` to its absolute path in `.env`.
+2. Copy `.env.example` to `.env`.
+3. Replace the account credentials and existing database IDs with valid QA values. The runner obtains JWTs by logging in with the configured admin, trainer, and client accounts; do not paste JWTs into `.env`.
+4. Ensure the backend is running at `BASE_URL` and use a disposable QA database. Several workbook cases create, update, and delete records.
+5. Install dependencies:
+   ```powershell
+   py -m pip install -r requirements-dev.txt
+   ```
 
-Existing automated modules cover health, login/profile, admin trainer/client/dashboard/exercise, and subscription workflows. The source workbook additionally specifies coverage for change-password and profile updates; role authorization; trainer/client dashboards and read-only exercise access; workout plans and assignments; client progress; diet plans; meal review; role-specific notifications; workout and meal logging; measurements; and achievements. Those areas must be implemented and traced to their source test-case IDs before claiming full coverage. A specific contract mismatch was found: the current `services/subscription_services.py` and `tests/test_subscription.py` target `/api/admin/subscriptions`, while the supplied OpenAPI specification defines `/api/subscriptions` and `/api/subscriptions/{subscriptionId}`. This existing test module must be reconciled with the specification and detailed workbook cases before it can be considered valid coverage.
+### Run all 217 workbook cases
 
-## Execution prerequisites
+```powershell
+py -m pytest tests/test_workbook_all_cases.py -v
+```
 
-1. Start the Gym API backend locally and verify `http://localhost:5000/api/health`.
-2. Install dependencies: `python -m pip install -r requirements-dev.txt`.
-3. Install Playwright's browser-independent HTTP runtime: `playwright install` is not normally required for `APIRequestContext`, but installing Playwright itself is required.
-4. Create a local `.env` (never commit it) with `BASE_URL=http://localhost:5000`, `TEST_EMAIL`, and `TEST_PASSWORD` for a valid admin account.
-5. Run `pytest` from the repository root. Existing tests create users/plans and therefore should run against a disposable QA database, not production.
+Run a single case by its workbook ID:
 
-## Security and repository hygiene
+```powershell
+py -m pytest tests/test_workbook_all_cases.py -v -k TC_ClientWorkout_05
+```
 
-The default branch currently contains a `.env` file. Treat any credentials in a committed environment file as exposed: remove the file from version control, rotate any real credentials it contained, and keep local `.env` files ignored. Do not publish tokens, passwords, or database connection strings in test reports.
+The runner expects exactly 217 individual case sheets. It uses the workbook's expected status codes and adds explicit response checks for the health and successful admin-login cases. Missing credentials or unresolved data placeholders are reported as skipped with the required environment variable named in the reason. IDs created by earlier create requests are remembered during the same sequential pytest run; optional `TEST_*_ID` variables are fallbacks for records that already exist.
 
-## Completion criteria
+## Existing focused modules
 
-Do not report 100% coverage until every one of the 217 worksheet IDs is represented by an automated test or explicitly classified as blocked/not automatable, with a traceability mapping to the source scenario and test-case ID. Live pass/fail results must be produced by running the suite against the user's running QA server; code review alone is not an execution result.
+The repository also retains focused modules for health, login/profile, admin workflows, subscriptions, workout plans and diet plans. These can be run separately, for example:
+
+```powershell
+py -m pytest tests/test_subscription.py tests/test_trainer_plans.py -v
+```
+
+## Important validation note
+
+This adds scripts and workbook traceability; it does not claim the tests have passed. Live execution must be performed against your local QA API after you revise `.env`. Review skipped cases and actual responses, especially where a test depends on an existing foreign-key ID or a record created by an earlier case. Do not weaken expected assertions merely to make a test green.
+
+## Security
+
+Keep `.env` local and ignored by Git. Commit only placeholder values in `.env.example`. If any real credentials were previously committed, rotate them because deleting a file in a later commit does not remove it from Git history.
